@@ -16,8 +16,9 @@
 
 ## 2  如何实现扩容(翻倍)及数据迁移（协助迁移）；  
 
-​     tryPresize->transfer
-
+​    addcount->transfer 
+    tryPresize->transfer
+     
 ​    //  这里的扩容也是做翻倍扩容的，扩容后数组容量为原来的 2 倍
 
 ​     对数组中桶的赋值操作使用CAS方式，
@@ -36,22 +37,22 @@
 
 ## 3、源码的get操作时，会发现get操作全程是没有加任何锁的，为什么它不需要加锁呢？
 
-### 1. 计算 hash 值
-### 2. 根据 hash 值找到数组对应位置: (n – 1) & h
-### 3. 根据该位置处结点性质进行相应查找
-   - 如果该位置为 null，那么直接返回 null 就可以了
-   - 如果该位置处的节点刚好就是我们需要的，返回该节点的值即可
-   - 如果该位置节点的 hash 值小于 0，说明正在扩容，或者是红黑树，后面我们再介绍 find 方法
-   - 如果以上 3 条都不满足，那就是链表，进行遍历比对即可
-
-​     此方法的大部分内容都很简单，只有正好碰到扩容的情况，ForwardingNode.find(int h, Object k) 稍微复杂一些，不过在了解了数据迁移的过程后，这个也就不难了，所以限于篇幅这里也不展开说了。
+   volatile可以修饰数组的。举个栗子，volatile int array[10]是指array的地址是volatile的而不是数组元素的值是volatile的。数组用volatile修饰主要是保证在数组扩容的时候保证可见性
+   get操作可以无锁原因：
+   * 由于Node的元素val和指针next是用volatile修饰的，在多线程环境下线程A修改结点的val或者新增节点的时候是对线程B可见的。
+   * 由于操作数组中数据采用的是魔法类中的volatile方法：
+    static final <K,V> Node<K,V> tabAt(Node<K,V>[] tab, int i) {
+        return (Node<K,V>)U.getObjectVolatile(tab, ((long)i << ASHIFT) + ABASE);
+    }
+    static final <K,V> void setTabAt(Node<K,V>[] tab, int i, Node<K,V> v) {
+        U.putObjectVolatile(tab, ((long)i << ASHIFT) + ABASE, v);
+    }
 
 ## 4、相对于HashMap,ConcurrentHashMap采取了哪些方式保证线程安全;
 
 ## 5、相对于JDK 1.7 中的实现，JDK 1.8 做的改进有什么优势。
 
+* JDK1.8的实现降低锁的粒度，JDK1.7版本锁的粒度是基于Segment的，包含多个HashEntry，而JDK1.8锁的粒度就是HashEntry（首节点）
 
-
-
-
-
+* JDK1.8版本的数据结构变得更加简单，使得操作也更加清晰流畅，因为已经使用synchronized来进行同步，所以不需要分段锁的概念，也就不需要Segment这种数据结构了，由于粒度的降低，实现的复杂度也增加了
+JDK1.8使用红黑树来优化链表，基于长度很长的链表的遍历是一个很漫长的过程，而红黑树的遍历效率是很快的，代替一定阈值的链表，这样形成一个最佳拍档
