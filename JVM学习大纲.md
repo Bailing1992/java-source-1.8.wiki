@@ -24,6 +24,7 @@
   1. 并行编程
       1. JDK1.5 Java.util.concurrent:粗力度的并发框架
       2. JDK1.7 Java.util.concurrent：Fork/Join模式是处理并发编程的一个经典方法，
+  函数式编程的一个重要优点是这样的程序天然的适合并行运行
 
 实践：
 理解什么是OpenJDK，及安装；
